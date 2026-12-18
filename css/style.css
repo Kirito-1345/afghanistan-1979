@@ -1,0 +1,678 @@
+/* Design „Plakat“: Rot, Schwarz und Papier, kräftige Schräge, schmale Großschrift.
+   Rot steht auf der Karte nur für die Sowjetunion und ihren Block.
+   Bewusst ohne Hammer, Sichel oder Sterne: Die Seite berichtet, sie wirbt nicht. */
+
+:root {
+  --papier: #e9dcc0;
+  --papier-hell: #f6efdf;
+  --land: #d6c6a4;
+  --rot: #c41e1a;
+  --schwarz: #141414;
+  --creme: #f6eedc;
+  --blau: #1d4e9e;
+  --grau-hell: #cfc4ad;
+  --grau: #6b6253;
+  /* Plakat = Barlow aus dem Ordner schrift (freie Lizenz, siehe schrift/OFL.txt). So sieht die Karte
+     auf jedem Rechner gleich aus. Die anderen Namen greifen nur, falls der Ordner fehlt. */
+  --schrift: Plakat, Bahnschrift, "DIN Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --tippen: 44px; /* kleinste Tippfläche auf dem iPad */
+}
+
+/* ---------- Schrift (liegt im Projektordner, funktioniert ohne Internet) ---------- */
+/* Die zweite Adresse greift nur, wenn die eigene Datei fehlt: in der Online-Fassung
+   (Link für das iPad). Offline wird sie nie geladen. */
+
+@font-face { font-family: Plakat; src: url("../schrift/Barlow-400.woff2") format("woff2"), url("https://fonts.gstatic.com/s/barlow/v13/7cHpv4kjgoGqM7E_DMs5.woff2") format("woff2"); font-weight: 400; font-stretch: 100%; }
+@font-face { font-family: Plakat; src: url("../schrift/Barlow-700.woff2") format("woff2"), url("https://fonts.gstatic.com/s/barlow/v13/7cHqv4kjgoGqM7E3t-4s51os.woff2") format("woff2"); font-weight: 700; font-stretch: 100%; }
+@font-face { font-family: Plakat; src: url("../schrift/BarlowCondensed-700.woff2") format("woff2"), url("https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuQ.woff2") format("woff2"); font-weight: 700; font-stretch: 75%; }
+
+/* ---------- Seitenaufbau ---------- */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  font-family: var(--schrift);
+  color: var(--schwarz);
+  background: var(--papier);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+::selection { color: var(--creme); background: var(--rot); }
+
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+
+.buehne {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* Die Karte nimmt alle Gesten selbst an: ein Finger verschiebt, zwei zoomen. */
+.kartenfeld {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#karte { display: block; width: 100%; height: 100%; }
+body.modus-uebersicht #karte { cursor: grab; }
+body.modus-uebersicht #karte:active { cursor: grabbing; }
+
+/* Das rote Textfeld mit der Schräge links */
+.textfeld {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center; /* wird es eng, bleibt der Anfang sichtbar */
+  gap: 2.2vh;
+  min-width: 0;
+  min-height: 0;
+  padding: 4vh 2vw 4vh 5.5vw;
+  overflow: auto;
+  color: var(--creme);
+  background: var(--rot);
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Schrift richtet sich nach Breite UND Höhe: bei Windows-Skalierung 150 % ist das Fenster niedrig. */
+#datum {
+  width: fit-content;
+  padding: 0.12em 0.4em;
+  font-size: clamp(15px, min(max(20px, 2.3vw), 4vh), 44px);
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--papier);
+  background: var(--schwarz);
+}
+#datum:empty { display: none; }
+
+#titel {
+  font-size: clamp(22px, min(max(30px, 3.4vw), 6.2vh), 66px);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-wrap: balance;
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+
+#punkte { padding-left: 1.1em; list-style: square; font-size: clamp(16px, min(max(24px, 2.1vw), 3.7vh), 40px); }
+#punkte li { line-height: 1.28; margin-bottom: 1.3vh; text-wrap: pretty; hyphens: manual; overflow-wrap: break-word; }
+#punkte li:last-child { margin-bottom: 0; }
+#punkte li::marker { color: var(--schwarz); }
+/* Mit großer Zahl darunter: Punkte etwas kleiner, damit beides ohne Scrollen passt */
+.textfeld:has(> #info:not([hidden])) #punkte { font-size: clamp(16px, min(max(24px, 1.9vw), 3.4vh), 36px); }
+
+/* ---------- Große Zahl unter den Punkten ---------- */
+
+.info {
+  display: grid;
+  gap: 0.35em;
+  padding: 1.3vh 1.1vw 1.4vh;
+  color: var(--creme);
+  background: var(--schwarz);
+  font-size: clamp(14px, min(max(17px, 1.35vw), 2.5vh), 26px);
+}
+.info[hidden] { display: none; }
+.info-zahl {
+  font-size: 2.3em;
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+.info-text { line-height: 1.25; text-wrap: pretty; }
+.info-quelle { font-size: 0.78em; font-weight: 400; color: var(--grau-hell); }
+
+/* Sehr niedrige Fenster (Laptop mit starker Skalierung): Zusatzzahl und Hinweise weglassen */
+@media (max-height: 560px), (max-width: 860px) and (orientation: landscape) {
+  .info { display: none; }
+}
+@media (max-height: 620px) {
+  body.modus-uebersicht:not(.ansicht-tafel) #punkte { display: none; }
+}
+@media (max-height: 500px) {
+  :root { --tippen: 36px; }
+  .marke-station { font-size: 20px; }
+  .marke-akteur { font-size: 16px; }
+  .marke-gruppe { font-size: 18px; }
+}
+
+/* ---------- Akteure im roten Feld der Übersicht ---------- */
+
+.akteurliste[hidden] { display: none; }
+.akteurliste h2 {
+  margin-bottom: 1vh;
+  font-size: clamp(15px, min(max(18px, 1.7vw), 3vh), 32px);
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#akteurknoepfe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.6em), 1fr));
+  gap: 0.6em;
+  list-style: none;
+  font-size: clamp(15px, min(max(17px, 1.45vw), 2.6vh), 26px);
+}
+#akteurknoepfe button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  min-height: var(--tippen);
+  padding: 0.25em 0.55em;
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--schwarz);
+  background: var(--creme);
+  border: 0;
+  cursor: pointer;
+}
+#akteurknoepfe button:active { background: var(--papier); }
+
+/* Raute: Zeichen der Akteure, auf der Karte und in der Liste */
+.raute {
+  flex: none;
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  background: var(--schwarz);
+  transform: rotate(45deg);
+}
+
+/* ---------- Zeitleiste und Knöpfe ---------- */
+
+.steuerung {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding: 1.2vh 2vw 1.5vh;
+  padding-bottom: max(1.5vh, env(safe-area-inset-bottom));
+  color: var(--papier);
+  background: var(--schwarz);
+}
+
+#zurueck, #weiter {
+  flex: none;
+  width: 1.8em;
+  height: 1.5em;
+  min-height: var(--tippen);
+  font-size: clamp(28px, 2.6vw, 48px);
+  line-height: 1;
+  color: var(--papier);
+  background: var(--schwarz);
+  border: 2px solid var(--papier);
+  cursor: pointer;
+}
+
+#zurueck svg, #weiter svg { display: block; width: 0.62em; height: 0.62em; margin: auto; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: square; }
+
+#zurueck:disabled, #weiter:disabled { opacity: 0.25; cursor: default; }
+
+#zeitleiste { display: flex; flex: 1; min-width: 0; list-style: none; }
+
+#zeitleiste li { position: relative; flex: 1; min-width: 0; text-align: center; }
+
+#zeitleiste li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--grau);
+}
+
+#zeitleiste button {
+  position: relative;
+  width: 100%;
+  min-height: var(--tippen);
+  padding-top: 30px;
+  font-size: clamp(13px, 1.15vw, 24px);
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--grau-hell);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+#zeitleiste button::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  background: var(--schwarz);
+  border: 3px solid var(--papier);
+  border-radius: 50%;
+}
+
+#zeitleiste button.besucht::before { background: var(--papier); }
+
+/* Aktuelle Station: größeres rotes Quadrat und weiße Schrift, nicht nur eine andere Farbe */
+#zeitleiste button[aria-current="step"] { color: #fff; }
+#zeitleiste button[aria-current="step"]::before {
+  top: 0;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 26px;
+  background: var(--rot);
+  border-radius: 0;
+}
+
+/* Übersicht, Begriffe, Quellen: gehören nicht zur Zeitleiste */
+.extras { display: flex; flex: none; gap: 0.5vw; margin-left: 0.6vw; }
+.extras button {
+  min-height: var(--tippen);
+  padding: 0.25em 0.7em;
+  font-size: clamp(14px, 1.2vw, 24px);
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--papier);
+  background: var(--schwarz);
+  border: 2px solid var(--papier);
+  cursor: pointer;
+}
+.extras button[aria-pressed="true"] { color: var(--schwarz); background: var(--papier); }
+
+/* Schmale Fenster (iPad hochkant): die drei Knöpfe in eine eigene Zeile */
+@media (max-width: 980px) {
+  .steuerung { flex-wrap: wrap; row-gap: 0.8vh; }
+  .extras { order: 3; width: 100%; justify-content: flex-end; margin-left: 0; gap: 8px; }
+}
+
+/* ---------- Begriffe und Quellen (Tafeln) ---------- */
+
+.tafel-zu { display: none; }
+
+.ansicht-tafel .buehne { grid-template-columns: minmax(0, 1fr); }
+.ansicht-tafel .kartenfeld { display: none; }
+.ansicht-tafel .textfeld {
+  position: relative;
+  justify-content: flex-start;
+  justify-self: center;
+  width: min(100%, 1600px);
+  padding: 2vh 3vw;
+  gap: 1.4vh;
+  overflow: auto;
+  color: var(--schwarz);
+  background: none;
+  clip-path: none;
+}
+/* Oben rechts neben der Überschrift, damit die Liste die ganze Höhe bekommt */
+.ansicht-tafel .tafel-zu {
+  display: block;
+  position: absolute;
+  top: 2vh;
+  right: 3vw;
+  min-height: var(--tippen);
+  padding: 0.3em 0.9em;
+  font-size: clamp(15px, 1.3vw, 24px);
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--creme);
+  background: var(--schwarz);
+  border: 0;
+  cursor: pointer;
+}
+.ansicht-tafel #titel { min-height: var(--tippen); padding-right: 8em; font-size: clamp(22px, min(max(28px, 3vw), 5.5vh), 60px); }
+/* Mehrere Spalten, damit alles ohne Scrollen auf den Bildschirm passt */
+.ansicht-tafel #punkte { columns: 4 13em; column-gap: 1.6em; font-size: clamp(11px, min(max(16px, 1.25vw), 2.1vh), 24px); }
+.ansicht-tafel #punkte li { break-inside: avoid; margin-bottom: 0.35vh; line-height: 1.1; hyphens: manual; overflow-wrap: anywhere; }
+.ansicht-tafel #punkte li::marker { color: var(--rot); }
+.ansicht-tafel #punkte strong { font-stretch: 75%; text-transform: uppercase; letter-spacing: 0.02em; }
+.ansicht-tafel #info, .ansicht-tafel #akteurliste { display: none; }
+@media (max-height: 800px) {
+  .ansicht-tafel #punkte li { line-height: 1.06; margin-bottom: 0.25vh; }
+}
+/* Hochkant: schmale Spalten, darum etwas kleinere Schrift */
+@media (orientation: portrait) {
+  .ansicht-tafel #punkte { font-size: clamp(11px, 1.9vw, 16px); }
+}
+@media (max-height: 450px) {
+  .ansicht-tafel .textfeld { padding-block: 1.5vh; gap: 1.2vh; }
+  .ansicht-tafel #punkte { columns: 4 9em; column-gap: 1em; }
+  .ansicht-tafel #punkte li { break-inside: auto; line-height: 1.06; }
+}
+
+/* ---------- Marken auf der Übersicht ---------- */
+
+/* Die Knöpfe liegen über der Karte und behalten beim Zoomen ihre Größe. */
+.leinen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.leinen line { stroke: var(--schwarz); stroke-width: 2.5; }
+.leinen circle { fill: var(--schwarz); stroke: var(--creme); stroke-width: 2; }
+
+.marke {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tippen);
+  min-width: var(--tippen);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1;
+  cursor: pointer;
+  will-change: transform;
+}
+.marke[hidden] { display: none; }
+
+/* Station: schwarzes Quadrat mit Nummer; besucht: hell mit Haken */
+.marke-station {
+  font-size: 24px;
+  color: var(--creme);
+  background: var(--schwarz);
+  border: 3px solid var(--creme);
+  box-shadow: 0 0 0 1.5px var(--schwarz);
+}
+.marke-station.besucht { color: var(--schwarz); background: var(--creme); border-color: var(--schwarz); box-shadow: none; }
+.marke-station.besucht::after {
+  content: "✓";
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+  color: var(--creme);
+  background: var(--schwarz);
+  border-radius: 50%;
+}
+
+/* Akteur: helles Schild mit Raute */
+.marke-akteur {
+  gap: 0.4em;
+  padding: 0 0.6em;
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--schwarz);
+  background: var(--creme);
+  border: 2.5px solid var(--schwarz);
+}
+.marke-akteur .raute { width: 0.55em; height: 0.55em; }
+
+/* Auf der Weltkarte: ein Knopf für alles rund um Afghanistan */
+.marke-gruppe {
+  gap: 0.5em;
+  padding: 0 0.4em 0 0.8em;
+  font-size: 21px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--creme);
+  background: var(--schwarz);
+  border: 3px solid var(--creme);
+  box-shadow: 0 0 0 1.5px var(--schwarz);
+}
+.marke-gruppe .lupe {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 24px;
+  color: var(--schwarz);
+  background: var(--creme);
+  border-radius: 50%;
+}
+
+.marke:active { transform-origin: center; filter: brightness(0.85); }
+
+/* Nur auf der Übersicht */
+body:not(.modus-uebersicht) .marke,
+body:not(.modus-uebersicht) .leinen,
+body:not(.modus-uebersicht) .kartenhinweis,
+body:not(.modus-uebersicht) .kartenknoepfe { display: none; }
+
+/* Zoomknöpfe oben links auf der Karte */
+.kartenknoepfe {
+  position: absolute;
+  top: max(1.2vh, 8px);
+  left: max(1vw, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 2;
+}
+.kartenknoepfe button {
+  display: grid;
+  place-items: center;
+  width: var(--tippen);
+  height: var(--tippen);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--schwarz);
+  background: var(--creme);
+  border: 2.5px solid var(--schwarz);
+  cursor: pointer;
+}
+.kartenknoepfe svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.kartenknoepfe button:active { background: var(--papier); }
+
+.kartenhinweis {
+  position: absolute;
+  right: 1vw;
+  bottom: 0.8vh;
+  padding: 1px 5px;
+  font-size: 13px;
+  color: #4a4336;
+  background: var(--papier);
+  pointer-events: none;
+}
+
+/* ---------- Karte ---------- */
+
+/* Ränder bleiben beim Zoomen gleich dick (vector-effect). */
+.meer { fill: var(--papier); }
+.nachbar { fill: var(--land); stroke: var(--schwarz); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+/* Zweite Füllung zusammengesetzter Länder ohne Rand. */
+.nachbar.ohne-rand { stroke: none; }
+/* Die Sowjetunion ist auf jeder Ansicht rot. Der Rand in Flächenfarbe schließt Lücken zwischen
+   den früheren Teilrepubliken. */
+[data-land="udssr"], [data-land="udssr"] + .nachbar.ohne-rand { fill: var(--rot); stroke: var(--rot); }
+[data-land="udssr"] + .nachbar.ohne-rand { stroke-width: 3px; }
+.afghanistan-umriss { fill: none; stroke: var(--schwarz); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.afghanistan { fill: var(--papier-hell); stroke: var(--schwarz); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+.block-ost { fill: var(--rot); stroke: var(--rot); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.block-west { fill: url(#muster-west); stroke: var(--schwarz); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+
+/* Weltansicht: rot = Warschauer Pakt, schwarz schraffiert = NATO */
+.welt-ost { fill: var(--rot); stroke: var(--rot); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.welt-west { fill: url(#muster-welt-west); }
+.muster-welt-strich { stroke: var(--schwarz); stroke-width: 28; }
+.grenze-deutsch { fill: none; stroke: var(--schwarz); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.welt-afghanistan { fill: var(--papier-hell); stroke: var(--schwarz); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.welt-ring { fill: none; stroke: var(--schwarz); stroke-width: 6px; vector-effect: non-scaling-stroke; }
+
+#karte .welt-name, #karte .welt-klein { font-stretch: 75%; letter-spacing: 1px; text-transform: uppercase; }
+#karte .welt-name { font-size: 250px; stroke-width: 45; }
+#karte .welt-block { font-size: 200px; }
+#karte .welt-klein { font-size: 170px; stroke-width: 35; }
+#karte .welt-fussnote { font-stretch: 100%; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+.namen, .welt-namen { transition: opacity 0.4s; }
+#karte.zoomt .namen, #karte.zoomt .welt-namen, #karte.zoomt .ebene text { opacity: 0; }
+.muster-west-grund { fill: var(--papier); }
+.muster-west-strich { stroke: var(--schwarz); stroke-width: 2.5; }
+
+/* Land eines Akteurs: gepunktet und kräftig umrandet */
+.akteur-land { fill: url(#muster-akteur); stroke: var(--schwarz); stroke-width: 3.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.muster-akteur-grund { fill: var(--papier-hell); }
+.muster-akteur-punkt { fill: var(--schwarz); }
+
+.kampfgebiet { fill: url(#muster-kampf); stroke: var(--schwarz); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.muster-kampf-strich { stroke: var(--schwarz); stroke-width: 2.5; }
+
+.ring-grund { fill: none; stroke: var(--papier-hell); stroke-width: 12; }
+.ring { fill: none; stroke: var(--schwarz); stroke-width: 5; }
+.ring-aussen { stroke-width: 3; }
+
+/* Pfeile: Linienart unterscheidet sie, nicht nur die Farbe */
+.pfeil { fill: none; stroke-width: 9; }
+.pfeil-einmarsch { stroke: var(--schwarz); stroke-width: 11; }
+.pfeil-abzug { stroke: var(--schwarz); stroke-dasharray: 26 8; }
+.pfeil-flucht { stroke: var(--blau); stroke-width: 6; stroke-dasharray: 14 9; }
+.pfeil-hilfe { stroke: var(--schwarz); stroke-dasharray: 1 16; stroke-linecap: round; stroke-width: 10; }
+.spitze-einmarsch, .spitze-abzug, .spitze-hilfe { fill: var(--schwarz); }
+.spitze-flucht { fill: var(--blau); }
+
+.stadt { fill: var(--schwarz); stroke: var(--papier); stroke-width: 2.5; }
+
+#karte text {
+  font-family: var(--schrift);
+  font-weight: 700;
+  fill: var(--schwarz);
+  stroke: var(--papier);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+#karte .stadtname { font-size: 28px; }
+#karte .land { font-size: 32px; font-stretch: 75%; letter-spacing: 1px; text-transform: uppercase; }
+#karte .auf-rot { fill: var(--creme); stroke: var(--rot); } /* Beschriftung auf roter Fläche */
+#karte .welt-ziel { fill: var(--schwarz); }
+#karte .hinweis { font-size: 33px; font-stretch: 75%; text-transform: uppercase; }
+#karte .hinweis-klein { font-size: 23px; }
+#karte .fussnote { font-size: 18px; font-weight: 400; fill: #4a4336; }
+
+/* ---------- Übersicht: Namen in fester Bildschirmgröße (--k setzt app.js beim Zoomen) ---------- */
+
+.nur-welt, .nur-region, .nur-nah { display: none; }
+#karte[data-stufe="welt"] .nur-welt,
+#karte[data-stufe="region"] .nur-region,
+#karte[data-stufe="nah"] .nur-nah { display: inline; }
+
+#karte .ue-name {
+  font-size: calc(var(--k, 1) * 26px);
+  font-stretch: 75%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  stroke-width: calc(var(--k, 1) * 5px);
+}
+#karte .ue-gross { font-size: calc(var(--k, 1) * 36px); }
+#karte .ue-block { font-size: calc(var(--k, 1) * 30px); }
+#karte .ue-land { font-size: calc(var(--k, 1) * 30px); }
+#karte .ue-stadtname { font-size: calc(var(--k, 1) * 22px); font-stretch: 100%; letter-spacing: 0; text-transform: none; }
+.ue-stadt { fill: none; stroke: var(--schwarz); stroke-width: 11px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* ---------- Figuren ---------- */
+
+/* Heller Umriss unter der Farbe, damit sich die Figuren von Pfeilen und Flächen abheben.
+   Soldaten tragen Helm und Gewehr, Geflüchtete ein Bündel. */
+.figur line { stroke-linecap: round; stroke-width: 3.5; }
+.figur .rumpf { stroke-width: 6; }
+.figur .gewehr { stroke-width: 2.8; }
+.figur .umriss line { stroke: var(--creme); stroke-width: 7.5; }
+.figur .umriss .rumpf { stroke-width: 10; }
+.figur .umriss circle, .figur .umriss path { fill: var(--creme); stroke: var(--creme); stroke-width: 4; }
+.figur .farbe { stroke: var(--schwarz); fill: var(--schwarz); }
+.figur-flucht .farbe { stroke: #123163; fill: #123163; }
+.figur .farbe .gewehr { stroke: var(--schwarz); }
+#karte.zoomt .figur { opacity: 0; }
+
+/* Fahrzeuge, Berater und Kämpfer: an der Form erkennbar */
+.figur .umriss rect { fill: var(--creme); stroke: var(--creme); stroke-width: 4; }
+
+/* ---------- März 1979: Nachrichten und Lieferungen ---------- */
+
+.weg { fill: none; stroke: none; } /* Fahrtweg ohne sichtbare Linie */
+.blase { fill: var(--papier-hell); stroke: var(--schwarz); stroke-width: 3; rx: 2px; }
+#karte .blase-text { font-size: 28px; stroke: none; }
+.pfeil-lieferung { stroke: var(--schwarz); stroke-width: 6; stroke-dasharray: 18 6 3 6; }
+.spitze-lieferung { fill: var(--schwarz); }
+
+/* ---------- Palast, Taliban, Namensschild ---------- */
+
+.palast { fill: var(--papier-hell); stroke: var(--schwarz); stroke-width: 2.5; stroke-linejoin: round; }
+.palast-tuer { fill: var(--schwarz); }
+
+.pfeil-taliban { stroke: var(--schwarz); stroke-width: 7; stroke-dasharray: 12 7; }
+.spitze-taliban { fill: var(--schwarz); }
+.taliban-gebiet { fill: url(#muster-taliban); stroke: var(--schwarz); stroke-width: 2.5; stroke-dasharray: 8 5; }
+.muster-taliban-strich { stroke: var(--grau); stroke-width: 4; }
+
+.schild-feld { fill: var(--schwarz); stroke: var(--schwarz); stroke-width: 2; rx: 0; }
+#karte .schild-titel { font-size: 22px; font-weight: 400; fill: var(--grau-hell); stroke: none; }
+#karte .schild-name { font-size: 25px; fill: var(--creme); stroke: none; }
+#karte.zoomt .schild { opacity: 0; }
+
+/* ---------- Kreml, Gründe und Akteure: Beschriftungen über größeren Ausschnitten ---------- */
+
+/* Die Überlagerung passt erst zum Ziel der Kamerafahrt, darum während der Fahrt ausblenden. */
+#karte.zoomt .bildschirm { opacity: 0; }
+
+.tafel { fill: var(--papier-hell); stroke: var(--schwarz); stroke-width: 3; }
+.faden { stroke: var(--schwarz); stroke-width: 3; }
+.tisch { fill: var(--land); stroke: var(--schwarz); stroke-width: 3; }
+/* Rot nur für das Ja zum Einmarsch, eine sowjetische Entscheidung. Das Wort steht zusätzlich im Kreis. */
+.sitz { fill: var(--creme); stroke: var(--schwarz); stroke-width: 3; }
+.sitz-ja { fill: var(--rot); }
+.sitz-leer { fill: none; stroke-dasharray: 5 5; }
+#karte .sitz-antwort { font-size: 17px; stroke: none; }
+#karte .sitz-ja + .sitz-antwort { fill: var(--creme); }
+#karte .sitz-name { font-size: 21px; font-stretch: 75%; }
+#karte .tisch-text { font-size: 22px; font-stretch: 75%; text-transform: uppercase; stroke: none; }
+.zeitpfeil { fill: none; stroke: var(--schwarz); stroke-width: 4; }
+.spitze-zeit { fill: var(--schwarz); }
+
+/* Die Vermutung des Westens: gestrichelt, später durchgestrichen */
+.pfeil-vermutung { stroke: var(--schwarz); stroke-width: 6; stroke-dasharray: 16 10; }
+.spitze-vermutung { fill: var(--schwarz); }
+.kreuz { stroke: var(--schwarz); stroke-width: 9; stroke-linecap: round; }
+.kreuz-grund { stroke: var(--papier-hell); stroke-width: 17; stroke-linecap: round; }
+
+.spaeter { transition: opacity 0.4s; }
+
+/* ---------- Bewegung ---------- */
+
+.ausblenden { animation: ausblenden 1.6s ease-in forwards; }
+@keyframes ausblenden { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ausblenden { display: none; } }
+
+.ebene { animation: einblenden 0.35s ease-out; }
+
+@keyframes einblenden { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ebene { animation: none; }
+}

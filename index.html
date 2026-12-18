@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Afghanistan 1979 – Interaktive Karte</title>
+  <meta name="claude:search" content="Interaktive Karte zum sowjetischen Einmarsch in Afghanistan 1979–1989 im Stil eines roten Plakats. Eine große Übersicht von der Weltkarte bis Afghanistan, zehn anklickbare Stationen vom Kalten Krieg bis zu den Folgen, sechs Akteure (USA, Pakistan, Saudi-Arabien, Iran, BRD, DDR), freies Zoomen mit zwei Fingern, Begriffe und Quellen. Für einen Uni-Vortrag auf dem iPad.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="modus-uebersicht">
+  <main class="buehne">
+    <div class="kartenfeld" id="kartenfeld">
+      <svg id="karte" viewBox="0 0 1000 645" role="img"
+           aria-label="Übersichtskarte mit allen Stationen und Akteuren"></svg>
+      <svg class="leinen" aria-hidden="true"></svg>
+      <div class="kartenknoepfe" role="group" aria-label="Zoom">
+        <button id="rein" type="button" aria-label="Hineinzoomen">+</button>
+        <button id="raus" type="button" aria-label="Herauszoomen">−</button>
+        <button id="alles" type="button" aria-label="Ganze Welt zeigen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12 H20.5 M12 3.5 C8 8 8 16 12 20.5 M12 3.5 C16 8 16 16 12 20.5"/></svg>
+        </button>
+      </div>
+      <p class="kartenhinweis">Grenzen um 1979, vereinfacht</p>
+    </div>
+    <section class="textfeld" aria-live="polite">
+      <button id="tafel-zu" class="tafel-zu" type="button">Zur Karte</button>
+      <p id="datum"></p>
+      <h1 id="titel"></h1>
+      <ul id="punkte"></ul>
+      <div id="info" class="info" hidden>
+        <p id="info-zahl" class="info-zahl"></p>
+        <p id="info-text" class="info-text"></p>
+        <p id="info-quelle" class="info-quelle"></p>
+      </div>
+      <div id="akteurliste" class="akteurliste" hidden>
+        <h2 id="akteure-titel"></h2>
+        <ul id="akteurknoepfe"></ul>
+      </div>
+    </section>
+  </main>
+
+  <nav class="steuerung" aria-label="Stationen">
+    <button id="zurueck" type="button" aria-label="Zurück">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 L7 12 L15 20"/></svg>
+    </button>
+    <ol id="zeitleiste"></ol>
+    <button id="weiter" type="button" aria-label="Weiter">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20"/></svg>
+    </button>
+    <div class="extras">
+      <button id="uebersicht" type="button" aria-pressed="true">Übersicht</button>
+      <button id="begriffe" type="button" aria-pressed="false">Begriffe</button>
+      <button id="quellen" type="button" aria-pressed="false">Quellen</button>
+    </div>
+  </nav>
+
+  <script src="js/stationen.js"></script>
+  <script src="js/geodaten.js"></script>
+  <script src="js/figuren.js"></script>
+  <script src="js/karte.js"></script>
+  <script src="js/kamera.js"></script>
+  <script src="js/marken.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
